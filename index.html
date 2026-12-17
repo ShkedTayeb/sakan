@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4EDE0">
+<meta name="theme-color" content="#FBF1F2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سَكَن">
@@ -12,7 +12,7 @@
 <title>سَكَن</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F4EDE0;--card:#fff;--ink:#2E3326;--mute:#6f735f;--olive:#6B7B4F;--soft:#E3E9D3;--line:#e2dccb;--rose:#b8465f}
+:root{--bg:#FBF1F2;--card:#fff;--ink:#3B2A33;--mute:#7d6672;--olive:#A85C6E;--soft:#F5E1E7;--line:#ecd6dc;--rose:#a8435a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,Arial,sans-serif;font-size:16px;line-height:1.6;
@@ -29,7 +29,7 @@ nav button span{display:block;font-size:20px}
 h1{font-size:34px;margin:24px 0 4px;color:var(--olive);text-align:center}
 h3{margin:0 0 10px;font-size:17px}
 .btn{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--olive);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
-.btn.t{background:var(--soft);color:#3f4b29}.btn.o{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.sm{width:auto;min-width:84px;min-height:40px;padding:0 14px;margin:0}
+.btn.t{background:var(--soft);color:#7a3347}.btn.o{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.sm{width:auto;min-width:84px;min-height:40px;padding:0 14px;margin:0}
 .btn:disabled{opacity:.5}
 .ic{border:0;background:none;font-size:22px;cursor:pointer;padding:4px 8px}
 input,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
@@ -46,6 +46,12 @@ textarea{resize:vertical;min-height:100px}
 .center{padding:40px 24px;text-align:center}
 .toast{position:fixed;inset-inline:16px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:488px;margin:auto;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;text-align:center;font-weight:700;z-index:9}
 .seg{display:flex;background:#fff;border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border:0;border-radius:9px;padding:10px;font:inherit;background:none;cursor:pointer}.seg button.on{background:var(--olive);color:#fff}
+.q h2{font-size:22px;margin:0 0 4px}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mood{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:#fff;border-radius:16px;padding:10px 12px;font:inherit;font-size:15px;cursor:pointer;text-align:start;min-height:58px;color:var(--ink)}
+.mood span{font-size:24px}
+.mood.on{border-color:var(--olive);background:var(--soft);font-weight:800}
+.picked{margin-top:12px;padding:10px;border-radius:12px;background:var(--soft);text-align:center}
 a{color:var(--olive)}
 </style>
 <script src="config.js"></script>
@@ -63,7 +69,9 @@ const lab = r => (r === 'husband' ? 'الزوج' : 'الزوجة');
 const today = () => new Date().toLocaleDateString('en-CA');
 const fmt = ms => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
-const MOODS = ['رائق', 'مضغوط من الشغل', 'تعبان', 'يحتاج دعم', 'وده يطلع'];
+const MOODS = [['😊', 'رائق'], ['🥰', 'قلبي مشتاق'], ['💪', 'طاقتي عالية'], ['😮‍💨', 'تعبان'], ['😣', 'مضغوط من الشغل'],
+  ['😠', 'أعصابي مشدودة'], ['😔', 'مزاجي زعلان'], ['😟', 'قلبي قلقان'], ['🤲', 'يحتاج دعم'], ['🚪', 'وده يطلع'],
+  ['🤍', 'أبي هدوء شوي'], ['🧳', 'أفتقد الأهل']];
 const WARM = ['اليوم كان صعب، نطلع لفة خفيفة بالسيارة؟', 'نسوي شاي ونجلس بهدوء؟', 'أنا هنا، ما أبي نزعل. نبدأ من جديد؟'];
 const GARDEN_Q = 'لقد جف البستان، هل نقوم بالسقي سويا؟';
 const GARDEN_R = [['البستان متشوق جداً 🌿', 1], ['البستان جاهز ومنتظر، على الموعد', 1], ['اليوم البستان يحتاج راحة، نسقيه بكرة بإذن الله', 0], ['خلّها لوقت أهدأ، وقلبي معك', 0]];
@@ -75,7 +83,7 @@ const REW = {
 
 const S = { view: 'boot', tab: 'pulse', locked: false, me: null, prof: null, partner: null, key: null, toast: '',
   role: 'husband', notified: new Set(), code: '', warmOpen: false, ai: null, busy: false, skip: new Set(),
-  d: { moods: {}, calmEnds: null, calmBy: null, warm: null, soft: [], pts: [], rew: [], garden: [] } };
+  d: { moods: {}, calmEnds: null, calmBy: null, warm: null, soft: [], pts: [], rew: [], garden: [], trip: [] } };
 
 /* ---------- تخزين محلي للمفاتيح (IndexedDB) ---------- */
 const idb = {
@@ -147,7 +155,7 @@ function pulseV() {
   const calm = calmOn
     ? `<p><b>${d.calmBy === S.me.id ? 'أنت في وقت راحة، وبترجع بعده' : (pr === 'wife' ? esc(pl) + ' تستعيد طاقتها، خلّيها ترتاح وبترجع لك' : esc(pl) + ' يستعيد طاقته، خلّه يرتاح وبيرجع لك')}</b></p><div class="big" id="cd">${fmt(d.calmEnds - Date.now())}</div>`
     : `<p>محتاج هدوء؟</p><button class="btn t" data-a="calm">أحتاج 20 دقيقة راحة وبرجع لك</button>`;
-  return `<div class="card"><h3>كيف حالك اليوم؟</h3><div class="chips">${MOODS.map(m => `<button class="chip ${my === m ? 'on' : ''}" data-a="mood" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
+  return `<div class="card q"><h2>كيف حالك اليوم؟</h2><p class="mute">اختر ما يصف شعورك الآن، ويصل ${esc(pl)} بهدوء.</p><div class="moods">${MOODS.map(([e, m]) => `<button class="mood ${my === m ? 'on' : ''}" data-a="mood" data-v="${esc(m)}"><span>${e}</span>${esc(m)}</button>`).join('')}</div>${my ? `<div class="picked">حالتك اليوم: <b>${esc(my)}</b> ✓</div>` : ''}</div>
   <div class="card s">${esc(pl)} اليوم: <b>${esc(pm || 'ما حدد بعد')}</b></div>
   <div class="card">${calm}</div>
   <div class="card"><h3>المبادرة الدافئة</h3><button class="btn" data-a="warmopen">ابدأ بكلمة دافئة (+5 نقاط)</button>
@@ -188,11 +196,45 @@ function gardenV() {
   return h;
 }
 
+const weekKey = () => { const d = new Date(), j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + '-' + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); };
+const dayTxt = ms => new Date(ms).toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function moreV() {
+  if (S.sub === 'trip') return tripV();
+  return `<h3>أمور غير يومية</h3><p class="mute">كل موضوع له زر مستقل، حتى لا يزدحم نبض اليوم.</p>
+  <button class="btn" data-a="sub" data-v="trip">✈️ السفر وزيارة الأهل</button>
+  <button class="btn o" disabled>📜 القواعد الذهبية (قريباً)</button>
+  <button class="btn o" disabled>💰 المالية (قريباً)</button>
+  <button class="btn o" disabled>🗑️ مراجعة قبل الرمي (قريباً)</button>`;
+}
+
+function tripV() {
+  const g = S.d.trip || [], pl = lab(S.partner.role), now = Date.now();
+  const conf = e => g.find(c => c.k === 'c' && c.ref === e.id && c.mine !== e.mine);
+  const trips = g.filter(e => e.k === 't' && e.at > now - 864e5).sort((a, b) => a.at - b.at);
+  const ems = g.filter(e => e.k === 'e').slice(-3).reverse();
+  const done = g.some(e => e.k === 'w' && e.wk === weekKey());
+  let h = `<button class="btn o" data-a="sub" data-v="">← رجوع</button><h3 style="margin-top:14px">✈️ السفر وزيارة الأهل</h3>`;
+  h += `<div class="card"><h3>المواعيد المتفق عليها</h3>`;
+  h += trips.length ? trips.map(t => { const c = conf(t); return `<div style="margin-bottom:12px"><b>${esc(dayTxt(t.at))}</b><br>` +
+    (c ? `<span class="big" style="font-size:30px;display:block;text-align:start">باقي ${Math.max(0, Math.ceil((t.at - now) / 864e5))} يوم</span>`
+       : t.mine ? `<span class="mute">بانتظار موافقة ${esc(pl)}</span>`
+       : `<button class="btn sm" data-a="tconf" data-ref="${t.id}">اتفقنا</button>`) + `</div>`; }).join('') : '<p class="mute">لا توجد مواعيد بعد.</p>';
+  h += `<hr><div class="mute">اقترح موعداً، ويبدأ العدّاد حين يوافق الطرف الآخر:</div><input id="td" type="date"><button class="btn t" data-a="tadd">اقترح موعد سفر</button></div>`;
+  h += `<div class="card"><h3>استثناء طارئ</h3><p class="mute">للسفر المفاجئ في المرض أو الطارئ العائلي الحقيقي فقط، ولا يُعتمد إلا إذا أكّد الطرف الآخر أنه ليس ردة فعل على خلاف.</p>`;
+  h += ems.map(e => { const c = conf(e); return `<div style="margin:8px 0">• ${esc(e.why)}: ` + (c ? '<b>✓ معتمد</b>' : e.mine ? `<span class="mute">بانتظار تأكيد ${esc(pl)}</span>`
+    : `<br><button class="btn sm" style="margin-top:6px" data-a="tconf" data-ref="${e.id}">أؤكد أنه ليس ردة فعل على خلاف</button>`) + `</div>`; }).join('');
+  h += `<div class="row"><button class="btn t" data-a="tem" data-v="مرض">حالة مرض</button><button class="btn t" data-a="tem" data-v="طارئ عائلي">طارئ عائلي</button></div></div>`;
+  h += `<div class="card s"><h3>تعويض هذا الأسبوع</h3><p>خروجة أسبوعية أو مكالمة فيديو مريحة مع الأهل، تعويضاً عن بُعد المسافة.</p>` +
+    (done ? '<b>✓ تم هذا الأسبوع</b>' : S.prof.role === 'husband' ? '<button class="btn" data-a="twk">تم هذا الأسبوع ✓</button>' : '<span class="mute">لم يُسجَّل بعد هذا الأسبوع</span>') + `</div>`;
+  return h;
+}
+
 function mainV() {
   if (!S.partner) return waitV();
-  const tabs = [['pulse', 'نبض اليوم', '♡'], ['soft', 'صياغة هادئة', '✎'], ['pts', 'النقاط', '★']];
+  const tabs = [['pulse', 'نبض اليوم', '♡'], ['soft', 'صياغة هادئة', '✎'], ['pts', 'النقاط', '★'], ['more', 'المزيد', '⋯']];
   return `<header><b>سَكَن</b><span><button class="ic" data-a="signal" title="إشارة صامتة">📳</button><button class="ic" data-a="logout" title="خروج">⎋</button></span></header>
-  <main>${S.tab === 'pulse' ? pulseV() + gardenV() : S.tab === 'soft' ? softV() : ptsV()}</main>
+  <main>${S.tab === 'pulse' ? pulseV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
   <nav>${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</nav>`;
 }
 
@@ -237,7 +279,12 @@ async function loadPoints() {
   const [a, b] = await Promise.all([sb.from('points_summary').select(), sb.from('rewards').select().order('created_at', { ascending: false }).limit(5)]);
   S.d.pts = a.data || []; S.d.rew = b.data || []; render();
 }
-const loadTab = () => ({ pulse: loadPulse, soft: loadSoft, pts: loadPoints }[S.tab])();
+async function loadTrip() {
+  const { data } = await sb.from('items').select().eq('module', 'trip').order('created_at', { ascending: true });
+  const out = []; for (const r of data || []) { const o = await dec(r.enc); if (o) out.push({ id: r.id, mine: r.author === S.me.id, ...o }); }
+  S.d.trip = out; render();
+}
+const loadTab = () => ({ pulse: loadPulse, soft: loadSoft, pts: loadPoints, more: loadTrip }[S.tab])();
 
 function subscribe() {
   if (S.ch) sb.removeChannel(S.ch);
@@ -287,6 +334,11 @@ const A = {
     await ins('garden_events', { enc: await enc({ k: 'i', at: d.getTime() }) }); toast('وصلت الدعوة، وسيصله تنبيه قبل الموعد بثلاث ساعات'); loadPulse();
   },
   async greply(d) { const r = GARDEN_R[+d.i]; await ins('garden_events', { enc: await enc({ k: 'r', ref: d.ref, t: r[0], ok: r[1] }) }); toast('وصل ردّك بلطف'); loadPulse(); },
+  sub: d => { S.sub = d.v || null; render(); if (S.sub === 'trip') loadTrip(); },
+  async tadd() { const v = $('#td').value; if (!v) return toast('اختر التاريخ أولاً'); await ins('items', { module: 'trip', enc: await enc({ k: 't', at: new Date(v + 'T12:00:00').getTime() }) }); toast('وصل الاقتراح، ويبدأ العدّاد بعد الموافقة'); loadTrip(); },
+  async tconf(d) { await ins('items', { module: 'trip', enc: await enc({ k: 'c', ref: d.ref }) }); toast('تم الاعتماد'); loadTrip(); },
+  async tem(d) { await ins('items', { module: 'trip', enc: await enc({ k: 'e', why: d.v }) }); toast('أُرسل الطلب لتأكيده'); loadTrip(); },
+  async twk() { await ins('items', { module: 'trip', enc: await enc({ k: 'w', wk: weekKey() }) }); toast('سُجّل التعويض، شكراً لك'); loadTrip(); },
   async signal() { await ins('signals', {}); toast('وصلت إشارة هادئة ' + (S.partner.role === 'wife' ? 'لها' : 'له')); },
   async soften() {
     const t = $('#raw').value.trim(); if (!t) return;
