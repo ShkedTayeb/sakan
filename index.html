@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4EDE0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سَكَن">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>سَكَن</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4EDE0;--card:#fff;--ink:#2E3326;--mute:#6f735f;--olive:#6B7B4F;--soft:#E3E9D3;--line:#e2dccb;--rose:#b8465f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,Arial,sans-serif;font-size:16px;line-height:1.6;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:20px;font-weight:800;position:sticky;top:0;background:var(--bg);z-index:2}
+main{flex:1;padding:4px 16px 96px}
+nav{position:fixed;bottom:0;inset-inline:0;max-width:520px;margin:auto;background:#fff;display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 4px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
+nav button.on{color:var(--olive);font-weight:800}
+nav button span{display:block;font-size:20px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+.card.s{background:var(--soft)}
+h1{font-size:34px;margin:24px 0 4px;color:var(--olive);text-align:center}
+h3{margin:0 0 10px;font-size:17px}
+.btn{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--olive);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
+.btn.t{background:var(--soft);color:#3f4b29}.btn.o{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.sm{width:auto;min-width:84px;min-height:40px;padding:0 14px;margin:0}
+.btn:disabled{opacity:.5}
+.ic{border:0;background:none;font-size:22px;cursor:pointer;padding:4px 8px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
+textarea{resize:vertical;min-height:100px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font:inherit;cursor:pointer}
+.chip.on{background:var(--olive);color:#fff;border-color:var(--olive)}
+.big{font-size:44px;font-weight:800;color:var(--olive);text-align:center}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.msg{max-width:82%;padding:10px 12px;border-radius:14px;margin-bottom:8px;background:#fff}
+.msg.me{background:var(--soft);margin-inline-end:auto}.msg.o{margin-inline-start:auto}
+.bar{height:8px;background:var(--soft);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--olive)}
+.center{padding:40px 24px;text-align:center}
+.toast{position:fixed;inset-inline:16px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:488px;margin:auto;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;text-align:center;font-weight:700;z-index:9}
+.seg{display:flex;background:#fff;border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border:0;border-radius:9px;padding:10px;font:inherit;background:none;cursor:pointer}.seg button.on{background:var(--olive);color:#fff}
+a{color:var(--olive)}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
+
+const CFG = window.SAKAN_CONFIG || {};
+const sb = createClient(CFG.url, CFG.anon);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lab = r => (r === 'husband' ? 'الزوج' : 'الزوجة');
+const today = () => new Date().toLocaleDateString('en-CA');
+const fmt = ms => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+
+const MOODS = ['رائق', 'مضغوط من الشغل', 'تعبان', 'يحتاج دعم', 'وده يطلع'];
+const WARM = ['اليوم كان صعب، نطلع لفة خفيفة بالسيارة؟', 'نسوي شاي ونجلس بهدوء؟', 'أنا هنا، ما أبي نزعل. نبدأ من جديد؟'];
+const GARDEN_Q = 'لقد جف البستان، هل نقوم بالسقي سويا؟';
+const GARDEN_R = [['البستان متشوق جداً 🌿', 1], ['البستان جاهز ومنتظر، على الموعد', 1], ['اليوم البستان يحتاج راحة، نسقيه بكرة بإذن الله', 0], ['خلّها لوقت أهدأ، وقلبي معك', 0]];
+const QUICK = ['فاهم عليكِ، خلينا نتكلم بعد ما ينامون العيال بهدوء', 'حقكِ عليّ، ما كان قصدي'];
+const REW = {
+  husband: [['أمسية هادئة في البيت', 30], ['ليلة بدون هواتف', 40], ['عشاء هادئ في البيت', 50]],
+  wife: [['عشاء في الخارج', 50], ['خروجة لتغيير المزاج', 40], ['يوم راحة من المهام', 30]],
+};
+
+const S = { view: 'boot', tab: 'pulse', locked: false, me: null, prof: null, partner: null, key: null, toast: '',
+  role: 'husband', notified: new Set(), code: '', warmOpen: false, ai: null, busy: false, skip: new Set(),
+  d: { moods: {}, calmEnds: null, calmBy: null, warm: null, soft: [], pts: [], rew: [], garden: [] } };
+
+/* ---------- تخزين محلي للمفاتيح (IndexedDB) ---------- */
+const idb = {
+  open: () => new Promise((res, rej) => { const r = indexedDB.open('sakan', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+};
+
+/* ---------- التشفير طرف-لطرف: ECDH P-256 + AES-GCM-256 ---------- */
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function ensureKeys() {
+  let kp = await idb.get('kp');
+  if (!kp) { kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); await idb.set('kp', kp); }
+  return b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+}
+async function deriveShared(partnerPub) {
+  const kp = await idb.get('kp');
+  if (!kp) throw new Error('no_key');
+  const pub = await crypto.subtle.importKey('raw', unb64(partnerPub), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  S.key = await crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, kp.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function enc(o) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, S.key, new TextEncoder().encode(JSON.stringify(o)));
+  const out = new Uint8Array(12 + ct.byteLength); out.set(iv); out.set(new Uint8Array(ct), 12);
+  return b64(out);
+}
+async function dec(s) {
+  try { const b = unb64(s); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, S.key, b.slice(12)))); }
+  catch { return null; }
+}
+
+/* ---------- قفل التطبيق برمز (محلي على الجهاز) ---------- */
+const hasPin = () => !!localStorage.getItem('pin_h');
+async function pinHash(pin, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, k, 256));
+}
+S.locked = hasPin();
+document.addEventListener('visibilitychange', () => { if (document.hidden && hasPin()) { S.locked = true; render(); } });
+
+/* ---------- واجهات ---------- */
+const installHint = () => (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? '' :
+  '<div class="card s mute">ثبّته كتطبيق: على الآيفون من Safari اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». وعلى الأندرويد من قائمة Chrome اختر «تثبيت التطبيق».</div>';
+
+const loginV = () => `<div class="center"><h1>سَكَن</h1><p>مساحة هادئة لكما فقط</p>
+ <input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+ <input id="pw" type="password" placeholder="كلمة السر (6 أحرف أو أكثر)" autocomplete="current-password">
+ <button class="btn" data-a="login">دخول</button><button class="btn t" data-a="signup">حساب جديد</button>${installHint()}</div>`;
+
+const pairV = () => `<div class="center" style="text-align:start"><h1>ربط الحسابين</h1>
+ <div class="card"><h3>أنا أول من يبدأ</h3>
+  <div class="seg"><button data-a="role" data-v="husband" class="${S.role === 'husband' ? 'on' : ''}">أنا الزوج</button><button data-a="role" data-v="wife" class="${S.role === 'wife' ? 'on' : ''}">أنا الزوجة</button></div>
+  <button class="btn" data-a="create">أنشئ رمز الدعوة</button></div>
+ <div class="card"><h3>عندي رمز دعوة</h3><input id="code" placeholder="اكتب الرمز هنا" autocapitalize="characters"><button class="btn" data-a="join">انضم</button></div>
+ <button class="btn o" data-a="logout">خروج</button></div>`;
+
+const keylostV = () => `<div class="center"><h1>سَكَن</h1><p>مفتاح التشفير غير موجود على هذا الجهاز (جهاز جديد أو حُذفت بيانات المتصفح). الرسائل المشفرة القديمة لا تُفتح بدونه.</p><button class="btn o" data-a="logout">خروج</button></div>`;
+
+const pinV = () => `<div class="center"><h1>سَكَن</h1><p>ادخل الرمز</p><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" data-a="unlock">فتح</button></div>`;
+const setPinV = () => `<div class="center"><h1>قفل التطبيق</h1><p>اختر رمزاً من 4 إلى 8 أرقام يُطلب عند كل فتح.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" data-a="savepin">حفظ الرمز</button><button class="btn o" data-a="skippin">تخطي الآن</button></div>`;
+
+const waitV = () => `<header><b>سَكَن</b><button class="ic" data-a="logout">⎋</button></header><main><div class="card"><h3>بانتظار انضمام شريك حياتك</h3><p>أرسل له هذا الرمز ليدخله في التطبيق:</p><div class="big" style="font-size:30px">${esc(S.code || '...')}</div><button class="btn" data-a="refresh">تحديث</button></div></main>`;
+
+function pulseV() {
+  const d = S.d, my = d.moods[S.me.id], pm = d.moods[S.partner.id], pr = S.partner.role, pl = lab(pr);
+  const calmOn = d.calmEnds && d.calmEnds > Date.now();
+  const calm = calmOn
+    ? `<p><b>${d.calmBy === S.me.id ? 'أنت في وقت راحة، وبترجع بعده' : (pr === 'wife' ? esc(pl) + ' تستعيد طاقتها، خلّيها ترتاح وبترجع لك' : esc(pl) + ' يستعيد طاقته، خلّه يرتاح وبيرجع لك')}</b></p><div class="big" id="cd">${fmt(d.calmEnds - Date.now())}</div>`
+    : `<p>محتاج هدوء؟</p><button class="btn t" data-a="calm">أحتاج 20 دقيقة راحة وبرجع لك</button>`;
+  return `<div class="card"><h3>كيف حالك اليوم؟</h3><div class="chips">${MOODS.map(m => `<button class="chip ${my === m ? 'on' : ''}" data-a="mood" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
+  <div class="card s">${esc(pl)} اليوم: <b>${esc(pm || 'ما حدد بعد')}</b></div>
+  <div class="card">${calm}</div>
+  <div class="card"><h3>المبادرة الدافئة</h3><button class="btn" data-a="warmopen">ابدأ بكلمة دافئة (+5 نقاط)</button>
+   ${S.warmOpen ? WARM.map((w, i) => `<button class="btn o" data-a="warm" data-i="${i}">${esc(w)}</button>`).join('') : ''}
+   ${d.warm ? `<hr><div class="mute">${esc(pl)} أرسل لك:</div><p>${esc(d.warm)}</p>` : ''}</div>`;
+}
+
+function softV() {
+  const d = S.d;
+  return `<div class="card s">ميثاق الخصوصية: حل أي خلاف يبقى هنا بينكما فقط، وما ننقله للأهل.</div>
+  <div class="card"><h3>اكتب اللي في خاطرك بحرية</h3><textarea id="raw" maxlength="1500" placeholder="اكتب بأي طريقة، محد بيشوفها غيرك"></textarea>
+   <button class="btn" data-a="soften" ${S.busy ? 'disabled' : ''}>${S.busy ? 'جاري الصياغة...' : 'صيغها بهدوء'}</button>
+   ${S.ai !== null ? `<hr><div class="mute">هذه الصياغة، عدّلها إذا تبي:</div><textarea id="soft">${esc(S.ai)}</textarea><button class="btn" data-a="sendsoft">أرسلها</button>` : ''}</div>
+  ${S.prof.role === 'husband' ? `<h3>ردود سريعة</h3>${QUICK.map((q, i) => `<button class="btn o" data-a="quick" data-i="${i}">${esc(q)}</button>`).join('')}` : ''}
+  <h3 style="margin-top:16px">الرسائل</h3>${d.soft.length ? d.soft.map(m => `<div class="msg ${m.mine ? 'me' : 'o'}">${esc(m.t)}</div>`).join('') : '<p class="mute">ما فيه رسائل بعد</p>'}`;
+}
+
+function ptsV() {
+  const d = S.d, mine = d.pts.find(r => r.author === S.me.id), pr = d.pts.find(r => r.author === S.partner.id);
+  const card = (n, r) => { const e = r?.earned || 0, s = r?.spent || 0; return `<div class="card" style="flex:1;text-align:center"><b style="color:var(--olive)">${esc(n)}</b><div class="big">${e - s}</div><div class="mute">الرصيد</div><div>المستوى ${1 + Math.floor(e / 50)}</div><div class="bar"><i style="width:${(e % 50) * 2}%"></i></div></div>`; };
+  const bal = (mine?.earned || 0) - (mine?.spent || 0);
+  return `<div class="row">${card('أنت', mine)}${card(lab(S.partner.role), pr)}</div>
+  <div class="card s">كيف تكسب نقاط؟<br>• تحديد مزاجك اليوم: +2<br>• مبادرة دافئة: +5<br>• استراحة هادئة: +2<br><span class="mute">(كل نوع مرة في اليوم)</span></div>
+  <h3>مكافآتك</h3>${REW[S.prof.role].map((r, i) => `<div class="card row" style="align-items:center"><div>${esc(r[0])}<div class="mute">${r[1]} نقطة</div></div><button class="btn sm" data-a="claim" data-i="${i}" ${bal >= r[1] ? '' : 'disabled'}>اطلب</button></div>`).join('')}
+  ${d.rew.length ? `<h3>آخر الطلبات</h3>${d.rew.map(r => `<div>• ${r.author === S.me.id ? 'أنت' : esc(lab(S.partner.role))} طلب: ${esc(r.title)}</div>`).join('')}` : ''}`;
+}
+
+function gardenV() {
+  const g = S.d.garden || [], pl = lab(S.partner.role), now = Date.now(), H3 = 3 * 36e5, H6 = 6 * 36e5;
+  const hm = ms => new Date(ms).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+  const replied = id => g.find(e => e.k === 'r' && e.ref === id);
+  const theirs = g.find(e => !e.mine && e.k === 'i' && now >= e.at - H3 && now < e.at + H6 && !(replied(e.id) && replied(e.id).mine));
+  const mineInv = g.find(e => e.mine && e.k === 'i' && now < e.at + H6);
+  let h = '<div class="card"><h3>البستان 🌿</h3>';
+  if (theirs) h += `<p><b>${esc(GARDEN_Q)}</b></p><div class="mute">من ${esc(pl)} · الموعد ${hm(theirs.at)}</div>${GARDEN_R.map((r, i) => `<button class="btn ${r[1] ? '' : 'o'}" data-a="greply" data-ref="${theirs.id}" data-i="${i}">${esc(r[0])}</button>`).join('')}<hr>`;
+  if (mineInv) { const rp = replied(mineInv.id), got = rp && !rp.mine; h += `<p class="mute">أرسلت دعوة للساعة ${hm(mineInv.at)}${got ? '' : ' · بانتظار الرد'}</p>`; if (got) h += `<p><b>${esc(pl)}: ${esc(rp.t)}</b></p>`; }
+  h += `<div class="mute">اقترح موعداً (يصل التنبيه ${esc(pl)} قبله بثلاث ساعات):</div><input id="gt" type="time"><button class="btn t" data-a="gsend">أرسل الدعوة</button></div>`;
+  return h;
+}
+
+function mainV() {
+  if (!S.partner) return waitV();
+  const tabs = [['pulse', 'نبض اليوم', '♡'], ['soft', 'صياغة هادئة', '✎'], ['pts', 'النقاط', '★']];
+  return `<header><b>سَكَن</b><span><button class="ic" data-a="signal" title="إشارة صامتة">📳</button><button class="ic" data-a="logout" title="خروج">⎋</button></span></header>
+  <main>${S.tab === 'pulse' ? pulseV() + gardenV() : S.tab === 'soft' ? softV() : ptsV()}</main>
+  <nav>${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</nav>`;
+}
+
+function render() {
+  const keep = {};
+  document.querySelectorAll('#app input[id],#app textarea[id]').forEach(el => { keep[el.id] = el.value; });
+  const act = document.activeElement && document.activeElement.id;
+  let v;
+  if (S.locked && hasPin()) v = pinV();
+  else v = ({ boot: () => '<div class="center">...</div>', login: loginV, pair: pairV, keylost: keylostV, setpin: setPinV, main: mainV }[S.view] || loginV)();
+  $('#app').innerHTML = v + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
+  for (const id in keep) { if (S.skip.has(id)) continue; const el = document.getElementById(id); if (el) el.value = keep[id]; }
+  S.skip.clear();
+  if (act) document.getElementById(act)?.focus();
+}
+let tt;
+function toast(m, ms = 2600) { S.toast = m; render(); clearTimeout(tt); tt = setTimeout(() => { S.toast = ''; render(); }, ms); }
+
+/* ---------- بيانات ---------- */
+const ins = async (t, row) => { const { error } = await sb.from(t).insert({ couple_id: S.prof.couple_id, author: S.me.id, ...row }); if (error) throw error; };
+const addPoints = async kind => { try { await ins('points_events', { kind, day: today() }); } catch {} };
+
+async function loadPulse() {
+  const [p, c, w, g] = await Promise.all([
+    sb.from('pulses').select().eq('day', today()),
+    sb.from('calm_sessions').select().gt('ends_at', new Date().toISOString()).order('ends_at', { ascending: false }).limit(1),
+    sb.from('warm_actions').select().neq('author', S.me.id).order('created_at', { ascending: false }).limit(1),
+    sb.from('garden_events').select().order('created_at', { ascending: false }).limit(30)]);
+  const moods = {}; for (const r of p.data || []) moods[r.author] = (await dec(r.enc))?.mood;
+  S.d.moods = moods;
+  const cr = c.data?.[0]; S.d.calmEnds = cr ? new Date(cr.ends_at).getTime() : null; S.d.calmBy = cr?.author;
+  const wr = w.data?.[0]; S.d.warm = (wr && Date.now() - new Date(wr.created_at) < 864e5) ? (await dec(wr.enc))?.t || null : null;
+  S.d.garden = []; for (const r of g.data || []) { const o = await dec(r.enc); if (o) S.d.garden.push({ id: r.id, mine: r.author === S.me.id, ...o }); }
+  render();
+}
+async function loadSoft() {
+  const { data } = await sb.from('soft_messages').select().order('created_at', { ascending: false }).limit(20);
+  S.d.soft = []; for (const r of data || []) S.d.soft.push({ mine: r.author === S.me.id, t: (await dec(r.enc))?.t || '...' });
+  render();
+}
+async function loadPoints() {
+  const [a, b] = await Promise.all([sb.from('points_summary').select(), sb.from('rewards').select().order('created_at', { ascending: false }).limit(5)]);
+  S.d.pts = a.data || []; S.d.rew = b.data || []; render();
+}
+const loadTab = () => ({ pulse: loadPulse, soft: loadSoft, pts: loadPoints }[S.tab])();
+
+function subscribe() {
+  if (S.ch) sb.removeChannel(S.ch);
+  const f = `couple_id=eq.${S.prof.couple_id}`;
+  S.ch = sb.channel('sakan');
+  for (const t of ['signals', 'soft_messages', 'calm_sessions', 'warm_actions', 'pulses', 'garden_events'])
+    S.ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, p => {
+      if (t === 'signals') {
+        if (p.new.author !== S.me.id) { navigator.vibrate?.([250, 120, 250, 120, 250]); toast(`إشارة هادئة من ${lab(S.partner.role)}: نأجل الحديث لوقت أهدأ`, 9000); }
+      } else if (t === 'soft_messages') loadSoft(); else loadPulse();
+    });
+  S.ch.subscribe();
+}
+
+async function afterAuth() {
+  const { data: rows, error } = await sb.from('profiles').select();
+  if (error) { S.view = 'login'; return render(); }
+  const mine = (rows || []).find(r => r.id === S.me.id);
+  if (!mine) { S.view = 'pair'; return render(); }
+  S.prof = mine; S.partner = (rows || []).find(r => r.id !== S.me.id) || null;
+  if (S.partner) { try { await deriveShared(S.partner.public_key); } catch { S.view = 'keylost'; return render(); } subscribe(); loadTab(); }
+  else { const { data } = await sb.from('couples').select('invite_code').limit(1); S.code = data?.[0]?.invite_code || ''; }
+  S.view = (!hasPin() && !localStorage.getItem('pin_skip')) ? 'setpin' : 'main';
+  render();
+}
+
+/* ---------- الأفعال ---------- */
+const A = {
+  role: d => { S.role = d.v; render(); },
+  tab: d => { S.tab = d.v; render(); loadTab(); },
+  async login() { const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) return toast(error.message); S.me = (await sb.auth.getUser()).data.user; afterAuth(); },
+  async signup() { const { data, error } = await sb.auth.signUp({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) return toast(error.message); if (!data.session) return toast('تحقق من بريدك لتأكيد الحساب ثم ادخل'); S.me = data.user; afterAuth(); },
+  async logout() { if (S.ch) sb.removeChannel(S.ch); await sb.auth.signOut(); Object.assign(S, { view: 'login', prof: null, partner: null, key: null }); render(); },
+  async create() { const pub = await ensureKeys(); const { data, error } = await sb.rpc('create_couple', { p_role: S.role, p_pub: pub }); if (error) return toast('ما قدرنا ننشئ الرمز، حاول مرة ثانية'); alert('رمز الدعوة: ' + data + '\nأرسله لشريك حياتك ليدخله في تطبيقه.'); afterAuth(); },
+  async join() { const pub = await ensureKeys(); const { error } = await sb.rpc('join_couple', { p_code: $('#code').value, p_pub: pub }); if (error) return toast(error.message.includes('bad_code') ? 'الرمز غير صحيح' : error.message.includes('couple_full') ? 'هذا الرمز مستخدم من قبل زوجين' : 'ما قدرنا ننضم، حاول مرة ثانية'); afterAuth(); },
+  refresh: () => afterAuth(),
+  async savepin() { const pin = $('#pin').value; if (!/^\d{4,8}$/.test(pin)) return toast('الرمز من 4 إلى 8 أرقام'); const salt = crypto.getRandomValues(new Uint8Array(16)); localStorage.setItem('pin_s', b64(salt)); localStorage.setItem('pin_h', await pinHash(pin, salt)); S.locked = false; S.view = 'main'; render(); },
+  skippin: () => { localStorage.setItem('pin_skip', '1'); S.view = 'main'; render(); },
+  async unlock() { const ok = (await pinHash($('#pin').value, unb64(localStorage.getItem('pin_s')))) === localStorage.getItem('pin_h'); if (!ok) return toast('الرمز غير صحيح'); S.locked = false; render(); },
+  async mood(d) { await sb.from('pulses').upsert({ couple_id: S.prof.couple_id, author: S.me.id, day: today(), enc: await enc({ mood: d.v }) }, { onConflict: 'author,day' }); await addPoints('pulse'); S.d.moods[S.me.id] = d.v; render(); },
+  async calm() { await ins('calm_sessions', { ends_at: new Date(Date.now() + 20 * 60000).toISOString() }); await addPoints('calm'); loadPulse(); },
+  warmopen: () => { S.warmOpen = !S.warmOpen; render(); },
+  async warm(d) { await ins('warm_actions', { enc: await enc({ t: WARM[+d.i] }) }); await addPoints('warm'); S.warmOpen = false; toast('وصلت مبادرتك ' + (S.partner.role === 'wife' ? 'لها' : 'له')); },
+  async gsend() {
+    const v = $('#gt').value; if (!v) return toast('اختر الوقت أولاً');
+    const [h, m] = v.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1);
+    await ins('garden_events', { enc: await enc({ k: 'i', at: d.getTime() }) }); toast('وصلت الدعوة، وسيصله تنبيه قبل الموعد بثلاث ساعات'); loadPulse();
+  },
+  async greply(d) { const r = GARDEN_R[+d.i]; await ins('garden_events', { enc: await enc({ k: 'r', ref: d.ref, t: r[0], ok: r[1] }) }); toast('وصل ردّك بلطف'); loadPulse(); },
+  async signal() { await ins('signals', {}); toast('وصلت إشارة هادئة ' + (S.partner.role === 'wife' ? 'لها' : 'له')); },
+  async soften() {
+    const t = $('#raw').value.trim(); if (!t) return;
+    if (localStorage.getItem('ai_ok') !== '1') {
+      if (!confirm('لصياغة الرسالة نرسل نصها فقط (قبل التشفير) إلى خدمة Gemini من Google. في النسخة المجانية قد يطّلع عليها مراجعون بشر وتستخدمها Google لتحسين منتجاتها.\n\nلا تكتب أسماء أو تفاصيل حساسة جداً هنا. وتقدر دائماً تكتب رسالتك بنفسك بدون ذكاء اصطناعي.\n\nموافق؟')) return;
+      localStorage.setItem('ai_ok', '1');
+    }
+    S.busy = true; render();
+    const { data, error } = await sb.functions.invoke('rephrase', { body: { text: t } });
+    S.busy = false;
+    const out = (data?.text || '').trim();
+    if (error || !out) { render(); return toast('ما قدرنا نصيغها الحين، جرّب بعد شوي'); }
+    if (out === 'SAFETY') { render(); return alert('كلامك فيه شيء يخوّف أو يؤذي. ما نقدر نصيغه. خذ لك وقت بعيد عن النقاش، وإذا أحد في خطر الحين اتصل بالطوارئ أو بشخص تثق فيه.'); }
+    S.ai = out; S.skip.add('soft'); render();
+  },
+  async sendsoft() { const t = $('#soft').value.trim(); if (!t) return; await ins('soft_messages', { enc: await enc({ t }) }); S.ai = null; S.skip.add('raw'); $('#raw').value = ''; toast('وصلت رسالتك بهدوء'); loadSoft(); },
+  async quick(d) { await ins('soft_messages', { enc: await enc({ t: QUICK[+d.i] }) }); toast('وصلت رسالتك بهدوء'); loadSoft(); },
+  async claim(d) { const r = REW[S.prof.role][+d.i]; try { await ins('rewards', { title: r[0], cost: r[1] }); toast('تم طلب المكافأة، مبروك'); } catch { toast('نقاطك ما تكفي الحين'); } loadPoints(); },
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b || !A[b.dataset.a]) return;
+  try { await A[b.dataset.a](b.dataset); } catch (err) { console.error(err); toast('صار خطأ، حاول مرة ثانية'); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pin') (S.locked ? A.unlock : A.savepin)(); });
+setInterval(() => { const el = $('#cd'); if (el && S.d.calmEnds) { const ms = S.d.calmEnds - Date.now(); if (ms <= 0) { S.d.calmEnds = null; render(); } else el.textContent = fmt(ms); } }, 1000);
+
+setInterval(() => {
+  if (!S.partner || !S.d.garden) return;
+  for (const e of S.d.garden) if (!e.mine && e.k === 'i' && !S.notified.has(e.id) && Date.now() >= e.at - 3 * 36e5 && Date.now() < e.at + 6 * 36e5) { S.notified.add(e.id); toast('لديك إشعار جديد في سَكَن', 8000); }
+}, 5000);
+
+/* ---------- بدء التشغيل ---------- */
+(async () => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!CFG.url || CFG.url.includes('ضع_')) { S.view = 'boot'; $('#app').innerHTML = '<div class="center"><h1>سَكَن</h1><p>لم تُضف بيانات Supabase في ملف config.js بعد.</p></div>'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { S.view = 'login'; return render(); }
+  S.me = session.user; render(); afterAuth();
+})();
+</script>
+</body>
+</html>
