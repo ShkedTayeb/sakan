@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FBF1F2">
+<meta name="theme-color" content="#1D1418">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سَكَن">
@@ -12,7 +12,7 @@
 <title>سَكَن</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF1F2;--card:#fff;--ink:#3B2A33;--mute:#7d6672;--olive:#A85C6E;--soft:#F5E1E7;--line:#ecd6dc;--rose:#a8435a}
+:root{--bg:#1D1418;--card:#fff;--ink:#3B2A33;--mute:#7d6672;--olive:#A85C6E;--soft:#F5E1E7;--line:#ecd6dc;--rose:#a8435a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,Arial,sans-serif;font-size:16px;line-height:1.6;
@@ -53,6 +53,17 @@ textarea{resize:vertical;min-height:100px}
 .mood.on{border-color:var(--olive);background:var(--soft);font-weight:800}
 .picked{margin-top:12px;padding:10px;border-radius:12px;background:var(--soft);text-align:center}
 a{color:var(--olive)}
+
+:root{color-scheme:dark;--bg:#1D1418;--card:#2A1C24;--ink:#F6E9EC;--mute:#BFA3AE;--olive:#E3B0A0;--soft:#3A2530;--line:#4D3441;--rose:#E58CA0}
+html,body{background:#1D1418}
+body{background:radial-gradient(ellipse at top,#3b2030 0,#1D1418 60%) fixed}
+header{background:#1D1418ee}
+.btn{background:linear-gradient(135deg,#6B2F4A,#8A3F5E);color:#FFF1EA;border:2px solid #E3B0A0;box-shadow:0 0 0 1px #B9788A inset,0 2px 12px #0007}
+.btn.t{background:#3A2530;color:#F2D2C8}.btn.o{background:transparent;color:#F2D2C8;border:2px solid #C98F98}.btn:disabled{opacity:.45}
+.chip,.mood,input,textarea,.seg,.msg,nav{background:var(--card);color:var(--ink)}
+.msg.me{background:var(--soft)}.mood{border:2px solid #E3B0A088}.mood.on{border-color:#E3B0A0;background:#43283A}
+.chip.on,.seg button.on{background:#6B2F4A;color:#FFF1EA;border-color:#E3B0A0}.seg button{color:var(--ink)}
+nav{border-top:1px solid #E3B0A055}.toast{background:#E3B0A0;color:#2A1C24}
 </style>
 <script src="config.js"></script>
 </head>
@@ -62,7 +73,8 @@ a{color:var(--olive)}
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 
 const CFG = window.SAKAN_CONFIG || {};
-const sb = createClient(CFG.url, CFG.anon);
+const sb = createClient(CFG.url, CFG.anon, { auth: { persistSession: true, autoRefreshToken: true } });
+navigator.storage?.persist?.();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lab = r => (r === 'husband' ? 'الزوج' : 'الزوجة');
@@ -75,6 +87,15 @@ const MOODS = [['😊', 'رائق'], ['🥰', 'قلبي مشتاق'], ['💪', '
 const WARM = ['اليوم كان صعب، نطلع لفة خفيفة بالسيارة؟', 'نسوي شاي ونجلس بهدوء؟', 'أنا هنا، ما أبي نزعل. نبدأ من جديد؟'];
 const GARDEN_Q = 'لقد جف البستان، هل نقوم بالسقي سويا؟';
 const GARDEN_R = [['البستان متشوق جداً 🌿', 1], ['البستان جاهز ومنتظر، على الموعد', 1], ['اليوم البستان يحتاج راحة، نسقيه بكرة بإذن الله', 0], ['خلّها لوقت أهدأ، وقلبي معك', 0]];
+const TPL = [['المصروف', 'أحس بضيق من موضوع المصروف، وأبي نتفاهم عليه بهدوء ونحط خطة تريحنا الثنين.'],
+  ['الوقت', 'أفتقد وقتنا مع بعض، وأبي نرتب وقت نجلس فيه بهدوء.'], ['الأولاد', 'أحس بضغط في موضوع الأولاد، وأحتاج نتعاون ونرتبه سوا.'],
+  ['التعامل', 'ضايقني شي صار، وأبي نتكلم عنه بهدوء ونفهم بعض.']];
+const NEED = [['🌳 نزهة طارئة', 'أحتاج نخرج نزهة طارئة الآن، ضروري لراحتي'], ['😟 أشعر بالقلق', 'أشعر بالقلق، أحتاج كلمة طيبة منك'],
+  ['🥺 أشعر بالوحدة', 'أشعر بالوحدة، أحتاج وقتاً معك'], ['👶 الأطفال أتعبوني', 'الأطفال أتعبوني اليوم، أحتاج مساعدتك وراحة قليلة']];
+const MODS = { money: { m: 'wallet', k: 'm', i: '💰', n: 'المصاريف', ph: 'مثال: مصروف البيت', amt: 1 }, rules: { m: 'task', k: 'r', i: '📜', n: 'القواعد الذهبية', ph: 'اكتب قاعدة متفقاً عليها' },
+  review: { m: 'review', k: 'v', i: '🗑️', n: 'مراجعة قبل الرمي', ph: 'ما الذي تريد التخلص منه؟', ok: 1 } };
+const PLANS = { gift: { i: '🎁', n: 'تذكير هدية', ph: 'ماذا تتمنين؟ وما المناسبة؟', wife: 1 }, quiet: { i: '🤍', n: 'جلسة هدوء بدون هواتف (30 دقيقة)', ph: 'ملاحظة (اختياري)' },
+  dinner: { i: '🍽️', n: 'عشاء خارج البيت بدون أطفال', ph: 'أين تفضلان؟' }, shop: { i: '🛍️', n: 'التسوق الشهري', ph: 'ملاحظة (اختياري)', monthly: 1 } };
 const QUICK = ['فاهم عليكِ، خلينا نتكلم بعد ما ينامون العيال بهدوء', 'حقكِ عليّ، ما كان قصدي'];
 const REW = {
   husband: [['أمسية هادئة في البيت', 30], ['ليلة بدون هواتف', 40], ['عشاء هادئ في البيت', 50]],
@@ -83,7 +104,7 @@ const REW = {
 
 const S = { view: 'boot', tab: 'pulse', locked: false, me: null, prof: null, partner: null, key: null, toast: '',
   role: 'husband', notified: new Set(), code: '', warmOpen: false, ai: null, busy: false, skip: new Set(),
-  d: { moods: {}, calmEnds: null, calmBy: null, warm: null, soft: [], pts: [], rew: [], garden: [], trip: [] } };
+  d: { moods: {}, calmEnds: null, calmBy: null, warm: null, soft: [], pts: [], rew: [], garden: [], trip: [], mods: {} } };
 
 /* ---------- تخزين محلي للمفاتيح (IndexedDB) ---------- */
 const idb = {
@@ -167,6 +188,7 @@ function softV() {
   const d = S.d;
   return `<div class="card s">ميثاق الخصوصية: حل أي خلاف يبقى هنا بينكما فقط، وما ننقله للأهل.</div>
   <div class="card"><h3>اكتب اللي في خاطرك بحرية</h3><textarea id="raw" maxlength="1500" placeholder="اكتب بأي طريقة، محد بيشوفها غيرك"></textarea>
+   <div class="mute" style="margin-top:8px">أو اختر صياغة جاهزة:</div><div class="chips">${TPL.map((t, i) => `<button class="chip" data-a="tpl" data-i="${i}">${t[0]}</button>`).join('')}</div>
    <button class="btn" data-a="soften" ${S.busy ? 'disabled' : ''}>${S.busy ? 'جاري الصياغة...' : 'صيغها بهدوء'}</button>
    ${S.ai !== null ? `<hr><div class="mute">هذه الصياغة، عدّلها إذا تبي:</div><textarea id="soft">${esc(S.ai)}</textarea><button class="btn" data-a="sendsoft">أرسلها</button>` : ''}</div>
   ${S.prof.role === 'husband' ? `<h3>ردود سريعة</h3>${QUICK.map((q, i) => `<button class="btn o" data-a="quick" data-i="${i}">${esc(q)}</button>`).join('')}` : ''}
@@ -199,13 +221,36 @@ function gardenV() {
 const weekKey = () => { const d = new Date(), j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + '-' + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); };
 const dayTxt = ms => new Date(ms).toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' });
 
+const back = '<button class="btn o" data-a="sub" data-v="">← رجوع</button>';
 function moreV() {
-  if (S.sub === 'trip') return tripV();
-  return `<h3>أمور غير يومية</h3><p class="mute">كل موضوع له زر مستقل، حتى لا يزدحم نبض اليوم.</p>
-  <button class="btn" data-a="sub" data-v="trip">✈️ السفر وزيارة الأهل</button>
-  <button class="btn o" disabled>📜 القواعد الذهبية (قريباً)</button>
-  <button class="btn o" disabled>💰 المالية (قريباً)</button>
-  <button class="btn o" disabled>🗑️ مراجعة قبل الرمي (قريباً)</button>`;
+  const x = S.sub || '';
+  if (x === 'trip') return tripV(); if (x.startsWith('p:')) return planV(x.slice(2)); if (x.startsWith('m:')) return modV(x.slice(2));
+  const b = (v, t) => `<button class="btn" data-a="sub" data-v="${v}">${t}</button>`;
+  return `<h3>أمور غير يومية</h3><p class="mute">كل موضوع له زر مستقل.</p>` + b('trip', '✈️ السفر وزيارة الأهل') + b('p:gift', '🎁 تذكير هدية') + b('p:quiet', '🤍 جلسة هدوء بدون هواتف') +
+    b('p:dinner', '🍽️ عشاء بدون أطفال') + b('p:shop', '🛍️ التسوق الشهري') + b('m:money', '💰 المصاريف') + b('m:rules', '📜 القواعد الذهبية') + b('m:review', '🗑️ مراجعة قبل الرمي');
+}
+function modV(key) {
+  const c = MODS[key], all = S.d.mods[c.m] || [], list = all.filter(e => e.k === c.k).reverse(), pl = lab(S.partner.role), oks = all.filter(e => e.k === 'ok');
+  let h = `${back}<h3 style="margin-top:14px">${c.i} ${c.n}</h3>`;
+  if (c.amt) h += `<div class="card s">مجموع هذا الشهر: <b>${list.filter(e => new Date(e.ts).getMonth() === new Date().getMonth()).reduce((t, e) => t + (+e.a || 0), 0).toLocaleString('ar')}</b></div>`;
+  h += `<div class="card"><input id="mt" placeholder="${c.ph}">${c.amt ? '<input id="ma" type="number" inputmode="decimal" placeholder="المبلغ">' : ''}<button class="btn" data-a="madd" data-v="${key}">إضافة</button></div>`;
+  return h + (list.length ? list.map(e => { const ok = oks.find(o => o.ref === e.id && o.mine !== e.mine);
+    return `<div class="card"><b>${esc(e.t)}</b>${e.a ? ' · ' + (+e.a).toLocaleString('ar') : ''}<div class="mute">${e.mine ? 'أنت' : esc(pl)} · ${new Date(e.ts).toLocaleDateString('ar')}</div>` +
+      (c.ok ? (ok ? '<b>✓ موافق</b>' : e.mine ? `<span class="mute">بانتظار موافقة ${esc(pl)}</span>` : `<button class="btn sm" data-a="mok" data-v="${key}" data-ref="${e.id}">موافق</button>`) : '') + '</div>'; }).join('') : '<p class="mute">لا يوجد شيء بعد.</p>');
+}
+function planV(key) {
+  const c = PLANS[key], all = S.d.mods.kids || [], pl = lab(S.partner.role), now = Date.now(), rs = all.filter(e => e.k === 'ok' || e.k === 'no');
+  const list = all.filter(e => e.k === 'p' && e.ty === key).map(e => { let at = e.at; if (c.monthly) { const d = new Date(at); while (d.getTime() < now - 864e5) d.setMonth(d.getMonth() + 1); at = d.getTime(); } return { ...e, at }; })
+    .filter(e => e.at > now - 36e5).sort((a, b) => a.at - b.at);
+  let h = `${back}<h3 style="margin-top:14px">${c.i} ${c.n}</h3>`;
+  h += (!c.wife || S.prof.role === 'wife') ? `<div class="card"><input id="pt" type="datetime-local"><input id="pn" placeholder="${c.ph}"><button class="btn" data-a="padd" data-v="${key}">${key === 'gift' ? 'ذكّره بالهدية' : 'اقترح الموعد'}</button></div>` : '<p class="mute">تُضاف من هاتف الزوجة.</p>';
+  return h + (list.length ? list.map(e => { const r = rs.find(x => x.ref === e.id && x.mine !== e.mine), live = key === 'quiet' && now >= e.at && now < e.at + 18e5;
+    return `<div class="card"><b>${esc(new Date(e.at).toLocaleString('ar', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</b> ${e.n ? '· ' + esc(e.n) : ''}` +
+      (live ? `<div class="big" style="font-size:24px">🤍 الآن وقت الهدوء، باقي ${Math.ceil((e.at + 18e5 - now) / 6e4)} دقيقة</div>` : key === 'gift' ? `<div class="big" style="font-size:28px;text-align:start">باقي ${Math.max(0, Math.ceil((e.at - now) / 864e5))} يوم</div>`
+        : r ? `<div>${r.k === 'ok' ? '✓ اتفقنا' : '⏳ نؤجّلها لوقت أنسب'}</div>` : e.mine ? `<div class="mute">بانتظار رد ${esc(pl)}</div>` : `<div class="row"><button class="btn sm" data-a="pok" data-r="ok" data-ref="${e.id}">اتفقنا</button><button class="btn sm o" data-a="pok" data-r="no" data-ref="${e.id}">نؤجّلها</button></div>`) + '</div>'; }).join('') : '<p class="mute">لا توجد مواعيد بعد.</p>');
+}
+function needV() {
+  return `<div class="card"><h3>أحتاج الآن</h3><p class="mute">زر واحد يصل ${esc(lab(S.partner.role))} بلطف.</p><div class="moods">${NEED.map((n, i) => `<button class="mood" data-a="need" data-i="${i}">${n[0]}</button>`).join('')}</div></div>`;
 }
 
 function tripV() {
@@ -234,7 +279,7 @@ function mainV() {
   if (!S.partner) return waitV();
   const tabs = [['pulse', 'نبض اليوم', '♡'], ['soft', 'صياغة هادئة', '✎'], ['pts', 'النقاط', '★'], ['more', 'المزيد', '⋯']];
   return `<header><b>سَكَن</b><span><button class="ic" data-a="signal" title="إشارة صامتة">📳</button><button class="ic" data-a="logout" title="خروج">⎋</button></span></header>
-  <main>${S.tab === 'pulse' ? pulseV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
+  <main>${S.tab === 'pulse' ? pulseV() + needV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
   <nav>${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</nav>`;
 }
 
@@ -280,9 +325,10 @@ async function loadPoints() {
   S.d.pts = a.data || []; S.d.rew = b.data || []; render();
 }
 async function loadTrip() {
-  const { data } = await sb.from('items').select().eq('module', 'trip').order('created_at', { ascending: true });
-  const out = []; for (const r of data || []) { const o = await dec(r.enc); if (o) out.push({ id: r.id, mine: r.author === S.me.id, ...o }); }
-  S.d.trip = out; render();
+  const { data } = await sb.from('items').select().order('created_at', { ascending: true }).limit(500);
+  const out = []; for (const r of data || []) { const o = await dec(r.enc); if (o) out.push({ id: r.id, mine: r.author === S.me.id, module: r.module, ...o }); }
+  S.d.trip = out.filter(e => e.module === 'trip'); S.d.mods = {}; for (const e of out) (S.d.mods[e.module] = S.d.mods[e.module] || []).push(e);
+  render();
 }
 const loadTab = () => ({ pulse: loadPulse, soft: loadSoft, pts: loadPoints, more: loadTrip }[S.tab])();
 
@@ -294,7 +340,7 @@ function subscribe() {
     S.ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, p => {
       if (t === 'signals') {
         if (p.new.author !== S.me.id) { navigator.vibrate?.([250, 120, 250, 120, 250]); toast(`إشارة هادئة من ${lab(S.partner.role)}: نأجل الحديث لوقت أهدأ`, 9000); }
-      } else if (t === 'soft_messages') loadSoft(); else loadPulse();
+      } else if (t === 'soft_messages') { if (p.new.author !== S.me.id) toast('لديك إشعار جديد في سَكَن', 6000); loadSoft(); } else loadPulse();
     });
   S.ch.subscribe();
 }
@@ -334,7 +380,13 @@ const A = {
     await ins('garden_events', { enc: await enc({ k: 'i', at: d.getTime() }) }); toast('وصلت الدعوة، وسيصله تنبيه قبل الموعد بثلاث ساعات'); loadPulse();
   },
   async greply(d) { const r = GARDEN_R[+d.i]; await ins('garden_events', { enc: await enc({ k: 'r', ref: d.ref, t: r[0], ok: r[1] }) }); toast('وصل ردّك بلطف'); loadPulse(); },
-  sub: d => { S.sub = d.v || null; render(); if (S.sub === 'trip') loadTrip(); },
+  sub: d => { S.sub = d.v || null; render(); loadTrip(); },
+  tpl: d => { S.ai = TPL[+d.i][1]; S.skip.add('soft'); render(); },
+  async need(d) { await ins('soft_messages', { enc: await enc({ t: NEED[+d.i][1] }) }); toast('وصلت رسالتك بهدوء'); },
+  async madd(d) { const c = MODS[d.v], t = $('#mt').value.trim(); if (!t) return toast('اكتب أولاً'); const a = c.amt ? $('#ma').value : ''; await ins('items', { module: c.m, enc: await enc({ k: c.k, t, a, ts: Date.now() }) }); S.skip.add('mt'); S.skip.add('ma'); toast('تمت الإضافة'); loadTrip(); },
+  async mok(d) { await ins('items', { module: MODS[d.v].m, enc: await enc({ k: 'ok', ref: d.ref }) }); toast('تم'); loadTrip(); },
+  async padd(d) { const v = $('#pt').value; if (!v) return toast('اختر الوقت أولاً'); await ins('items', { module: 'kids', enc: await enc({ k: 'p', ty: d.v, at: new Date(v).getTime(), n: $('#pn').value.trim(), ts: Date.now() }) }); S.skip.add('pt'); S.skip.add('pn'); toast(d.v === 'gift' ? 'سيصله التذكير' : 'وصل الاقتراح'); loadTrip(); },
+  async pok(d) { await ins('items', { module: 'kids', enc: await enc({ k: d.r, ref: d.ref }) }); toast('وصل ردّك بلطف'); loadTrip(); },
   async tadd() { const v = $('#td').value; if (!v) return toast('اختر التاريخ أولاً'); await ins('items', { module: 'trip', enc: await enc({ k: 't', at: new Date(v + 'T12:00:00').getTime() }) }); toast('وصل الاقتراح، ويبدأ العدّاد بعد الموافقة'); loadTrip(); },
   async tconf(d) { await ins('items', { module: 'trip', enc: await enc({ k: 'c', ref: d.ref }) }); toast('تم الاعتماد'); loadTrip(); },
   async tem(d) { await ins('items', { module: 'trip', enc: await enc({ k: 'e', why: d.v }) }); toast('أُرسل الطلب لتأكيده'); loadTrip(); },
@@ -350,7 +402,7 @@ const A = {
     const { data, error } = await sb.functions.invoke('rephrase', { body: { text: t } });
     S.busy = false;
     const out = (data?.text || '').trim();
-    if (error || !out) { render(); return toast('ما قدرنا نصيغها الحين، جرّب بعد شوي'); }
+    if (error || !out) { render(); return toast('الصياغة الذكية غير متاحة الآن، اختر صياغة جاهزة من الأزرار', 5000); }
     if (out === 'SAFETY') { render(); return alert('كلامك فيه شيء يخوّف أو يؤذي. ما نقدر نصيغه. خذ لك وقت بعيد عن النقاش، وإذا أحد في خطر الحين اتصل بالطوارئ أو بشخص تثق فيه.'); }
     S.ai = out; S.skip.add('soft'); render();
   },
@@ -365,6 +417,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pin') (S.locked ? A.unlock : A.savepin)(); });
 setInterval(() => { const el = $('#cd'); if (el && S.d.calmEnds) { const ms = S.d.calmEnds - Date.now(); if (ms <= 0) { S.d.calmEnds = null; render(); } else el.textContent = fmt(ms); } }, 1000);
 
+setInterval(() => { if ((S.sub || '').startsWith('p:')) render(); }, 30000);
 setInterval(() => {
   if (!S.partner || !S.d.garden) return;
   for (const e of S.d.garden) if (!e.mine && e.k === 'i' && !S.notified.has(e.id) && Date.now() >= e.at - 3 * 36e5 && Date.now() < e.at + 6 * 36e5) { S.notified.add(e.id); toast('لديك إشعار جديد في سَكَن', 8000); }
