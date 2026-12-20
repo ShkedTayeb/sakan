@@ -103,7 +103,7 @@ const REW = {
 };
 
 const S = { view: 'boot', tab: 'pulse', locked: false, me: null, prof: null, partner: null, key: null, toast: '',
-  role: 'husband', notified: new Set(), code: '', warmOpen: false, ai: null, busy: false, skip: new Set(),
+  role: 'husband', notified: new Set(), kcode: '', code: '', warmOpen: false, ai: null, busy: false, skip: new Set(),
   d: { moods: {}, calmEnds: null, calmBy: null, warm: null, soft: [], pts: [], rew: [], garden: [], trip: [], mods: {} } };
 
 /* ---------- تخزين محلي للمفاتيح (IndexedDB) ---------- */
@@ -118,8 +118,15 @@ const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function ensureKeys() {
   let kp = await idb.get('kp');
-  if (!kp) { kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); await idb.set('kp', kp); }
+  if (!kp) { kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); await idb.set('kp', kp); }
   return b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+}
+async function exportKeyCode() { const kp = await idb.get('kp'); if (!kp) throw new Error('no_key'); return 'SKN1.' + b64(await crypto.subtle.exportKey('pkcs8', kp.privateKey)); }
+async function importKeyCode(code) {
+  const alg = { name: 'ECDH', namedCurve: 'P-256' };
+  const priv = await crypto.subtle.importKey('pkcs8', unb64(code.trim().replace(/^SKN1\./, '')), alg, true, ['deriveKey']);
+  const jwk = await crypto.subtle.exportKey('jwk', priv); delete jwk.d; jwk.key_ops = [];
+  return { privateKey: priv, publicKey: await crypto.subtle.importKey('jwk', jwk, alg, true, []) };
 }
 async function deriveShared(partnerPub) {
   const kp = await idb.get('kp');
@@ -163,7 +170,7 @@ const pairV = () => `<div class="center" style="text-align:start"><h1>ربط ا�
  <div class="card"><h3>عندي رمز دعوة</h3><input id="code" placeholder="اكتب الرمز هنا" autocapitalize="characters"><button class="btn" data-a="join">انضم</button></div>
  <button class="btn o" data-a="logout">خروج</button></div>`;
 
-const keylostV = () => `<div class="center"><h1>سَكَن</h1><p>مفتاح التشفير غير موجود على هذا الجهاز (جهاز جديد أو حُذفت بيانات المتصفح). الرسائل المشفرة القديمة لا تُفتح بدونه.</p><button class="btn o" data-a="logout">خروج</button></div>`;
+const keylostV = () => `<div class="center"><h1>سَكَن</h1><p>مفتاح التشفير غير موجود على هذا الجهاز. إن كان عندك <b>رمز نقل المفتاح</b> فالصقه هنا لاستعادته:</p><textarea id="kc" placeholder="SKN1...." style="direction:ltr"></textarea><button class="btn" data-a="krestore">استعادة المفتاح</button><button class="btn o" data-a="logout">خروج</button></div>`;
 
 const pinV = () => `<div class="center"><h1>سَكَن</h1><p>ادخل الرمز</p><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" data-a="unlock">فتح</button></div>`;
 const setPinV = () => `<div class="center"><h1>قفل التطبيق</h1><p>اختر رمزاً من 4 إلى 8 أرقام يُطلب عند كل فتح.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" data-a="savepin">حفظ الرمز</button><button class="btn o" data-a="skippin">تخطي الآن</button></div>`;
@@ -222,12 +229,16 @@ const weekKey = () => { const d = new Date(), j = new Date(d.getFullYear(), 0, 1
 const dayTxt = ms => new Date(ms).toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' });
 
 const back = '<button class="btn o" data-a="sub" data-v="">← رجوع</button>';
+function keyV() {
+  return `${back}<h3 style="margin-top:14px">🔑 رمز نقل المفتاح</h3><div class="card s">هذا الرمز يفتح رسائلك المشفّرة على أي جهاز جديد أو بعد إعادة تثبيت التطبيق. احفظه سراً في مكان آمن، ولا ترسله لأحد حتى الطرف الآخر.</div><button class="btn" data-a="kshow">إظهار الرمز</button>${S.kcode ? `<div class="card" style="word-break:break-all;direction:ltr;font-size:12px">${esc(S.kcode)}</div><button class="btn t" data-a="kcopy">نسخ الرمز</button>` : ''}`;
+}
+function kbanner() { return localStorage.getItem('kc_done') ? '' : '<div class="card s">🔑 <b>احفظ رمز نقل المفتاح الآن</b> (مرة واحدة)، حتى لا تفقد رسائلك إذا بدّلت الهاتف. <button class="btn sm" style="margin-top:8px" data-a="kgo">افتح الرمز</button></div>'; }
 function moreV() {
   const x = S.sub || '';
-  if (x === 'trip') return tripV(); if (x.startsWith('p:')) return planV(x.slice(2)); if (x.startsWith('m:')) return modV(x.slice(2));
+  if (x === 'k') return keyV(); if (x === 'trip') return tripV(); if (x.startsWith('p:')) return planV(x.slice(2)); if (x.startsWith('m:')) return modV(x.slice(2));
   const b = (v, t) => `<button class="btn" data-a="sub" data-v="${v}">${t}</button>`;
   return `<h3>أمور غير يومية</h3><p class="mute">كل موضوع له زر مستقل.</p>` + b('trip', '✈️ السفر وزيارة الأهل') + b('p:gift', '🎁 تذكير هدية') + b('p:quiet', '🤍 جلسة هدوء بدون هواتف') +
-    b('p:dinner', '🍽️ عشاء بدون أطفال') + b('p:shop', '🛍️ التسوق الشهري') + b('m:money', '💰 المصاريف') + b('m:rules', '📜 القواعد الذهبية') + b('m:review', '🗑️ مراجعة قبل الرمي');
+    b('p:dinner', '🍽️ عشاء بدون أطفال') + b('p:shop', '🛍️ التسوق الشهري') + b('m:money', '💰 المصاريف') + b('m:rules', '📜 القواعد الذهبية') + b('m:review', '🗑️ مراجعة قبل الرمي') + b('k', '🔑 رمز نقل المفتاح');
 }
 function modV(key) {
   const c = MODS[key], all = S.d.mods[c.m] || [], list = all.filter(e => e.k === c.k).reverse(), pl = lab(S.partner.role), oks = all.filter(e => e.k === 'ok');
@@ -279,7 +290,7 @@ function mainV() {
   if (!S.partner) return waitV();
   const tabs = [['pulse', 'نبض اليوم', '♡'], ['soft', 'صياغة هادئة', '✎'], ['pts', 'النقاط', '★'], ['more', 'المزيد', '⋯']];
   return `<header><b>سَكَن</b><span><button class="ic" data-a="signal" title="إشارة صامتة">📳</button><button class="ic" data-a="logout" title="خروج">⎋</button></span></header>
-  <main>${S.tab === 'pulse' ? pulseV() + needV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
+  <main>${kbanner()}${S.tab === 'pulse' ? pulseV() + needV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
   <nav>${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</nav>`;
 }
 
@@ -361,8 +372,8 @@ async function afterAuth() {
 const A = {
   role: d => { S.role = d.v; render(); },
   tab: d => { S.tab = d.v; render(); loadTab(); },
-  async login() { const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) return toast(error.message); S.me = (await sb.auth.getUser()).data.user; afterAuth(); },
-  async signup() { const { data, error } = await sb.auth.signUp({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) return toast(error.message); if (!data.session) return toast('تحقق من بريدك لتأكيد الحساب ثم ادخل'); S.me = data.user; afterAuth(); },
+  async login() { if (!$('#em').value.trim() || !$('#pw').value) return toast('اكتب البريد وكلمة السر أولاً'); const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) return toast(error.message.includes('Invalid login') ? 'البريد أو كلمة السر غير صحيحة' : error.message); S.me = (await sb.auth.getUser()).data.user; afterAuth(); },
+  async signup() { if (!$('#em').value.trim() || !$('#pw').value) return toast('اكتب البريد وكلمة السر أولاً'); const { data, error } = await sb.auth.signUp({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) return toast(error.message); if (!data.session) return toast('تحقق من بريدك لتأكيد الحساب ثم ادخل'); S.me = data.user; afterAuth(); },
   async logout() { if (S.ch) sb.removeChannel(S.ch); await sb.auth.signOut(); Object.assign(S, { view: 'login', prof: null, partner: null, key: null }); render(); },
   async create() { const pub = await ensureKeys(); const { data, error } = await sb.rpc('create_couple', { p_role: S.role, p_pub: pub }); if (error) return toast('ما قدرنا ننشئ الرمز، حاول مرة ثانية'); alert('رمز الدعوة: ' + data + '\nأرسله لشريك حياتك ليدخله في تطبيقه.'); afterAuth(); },
   async join() { const pub = await ensureKeys(); const { error } = await sb.rpc('join_couple', { p_code: $('#code').value, p_pub: pub }); if (error) return toast(error.message.includes('bad_code') ? 'الرمز غير صحيح' : error.message.includes('couple_full') ? 'هذا الرمز مستخدم من قبل زوجين' : 'ما قدرنا ننضم، حاول مرة ثانية'); afterAuth(); },
@@ -380,6 +391,17 @@ const A = {
     await ins('garden_events', { enc: await enc({ k: 'i', at: d.getTime() }) }); toast('وصلت الدعوة، وسيصله تنبيه قبل الموعد بثلاث ساعات'); loadPulse();
   },
   async greply(d) { const r = GARDEN_R[+d.i]; await ins('garden_events', { enc: await enc({ k: 'r', ref: d.ref, t: r[0], ok: r[1] }) }); toast('وصل ردّك بلطف'); loadPulse(); },
+  kgo: () => { S.tab = 'more'; S.sub = 'k'; render(); },
+  async kshow() { try { S.kcode = await exportKeyCode(); } catch { S.kcode = ''; toast('هذا الحساب أُنشئ بنسخة قديمة ولا يمكن نسخ مفتاحه. أعد التسجيل مرة واحدة', 6000); } render(); },
+  async kcopy() { try { await navigator.clipboard.writeText(S.kcode); } catch {} localStorage.setItem('kc_done', '1'); toast('تم النسخ، احفظه في مكان آمن'); },
+  async krestore() {
+    try {
+      const kp = await importKeyCode($('#kc').value), pub = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const { data: rows } = await sb.from('profiles').select(); const mine = (rows || []).find(r => r.id === S.me.id);
+      if (!mine || mine.public_key !== pub) return toast('هذا الرمز لا يطابق حسابك');
+      await idb.set('kp', kp); localStorage.setItem('kc_done', '1'); toast('تمت استعادة المفتاح'); afterAuth();
+    } catch { toast('الرمز غير صحيح'); }
+  },
   sub: d => { S.sub = d.v || null; render(); loadTrip(); },
   tpl: d => { S.ai = TPL[+d.i][1]; S.skip.add('soft'); render(); },
   async need(d) { await ins('soft_messages', { enc: await enc({ t: NEED[+d.i][1] }) }); toast('وصلت رسالتك بهدوء'); },
