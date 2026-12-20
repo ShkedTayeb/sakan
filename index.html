@@ -170,7 +170,7 @@ const pairV = () => `<div class="center" style="text-align:start"><h1>ربط ا�
  <div class="card"><h3>عندي رمز دعوة</h3><input id="code" placeholder="اكتب الرمز هنا" autocapitalize="characters"><button class="btn" data-a="join">انضم</button></div>
  <button class="btn o" data-a="logout">خروج</button></div>`;
 
-const keylostV = () => `<div class="center"><h1>سَكَن</h1><p>مفتاح التشفير غير موجود على هذا الجهاز. إن كان عندك <b>رمز نقل المفتاح</b> فالصقه هنا لاستعادته:</p><textarea id="kc" placeholder="SKN1...." style="direction:ltr"></textarea><button class="btn" data-a="krestore">استعادة المفتاح</button><button class="btn o" data-a="logout">خروج</button></div>`;
+const keylostV = () => `<div class="center"><h1>سَكَن</h1><p>مفتاح التشفير غير موجود على هذا الجهاز. إن كان عندك <b>رمز نقل المفتاح</b> فالصقه هنا لاستعادته:</p><textarea id="kc" placeholder="SKN1...." style="direction:ltr"></textarea><button class="btn" data-a="krestore">استعادة المفتاح</button><div class="card s" style="margin-top:14px;text-align:start">ما عندك رمز؟ أنشئ مفتاحاً جديداً لهذا الجهاز. تضيع الرسائل المشفّرة القديمة فقط، ويبقى الربط والحساب.</div><button class="btn t" data-a="krenew">🔄 إنشاء مفتاح جديد لهذا الجهاز</button><button class="btn o" data-a="logout">خروج</button></div>`;
 
 const pinV = () => `<div class="center"><h1>سَكَن</h1><p>ادخل الرمز</p><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" data-a="unlock">فتح</button></div>`;
 const setPinV = () => `<div class="center"><h1>قفل التطبيق</h1><p>اختر رمزاً من 4 إلى 8 أرقام يُطلب عند كل فتح.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" data-a="savepin">حفظ الرمز</button><button class="btn o" data-a="skippin">تخطي الآن</button></div>`;
@@ -392,6 +392,7 @@ const A = {
   },
   async greply(d) { const r = GARDEN_R[+d.i]; await ins('garden_events', { enc: await enc({ k: 'r', ref: d.ref, t: r[0], ok: r[1] }) }); toast('وصل ردّك بلطف'); loadPulse(); },
   async krenew() {
+    if (!confirm('سيُنشأ مفتاح جديد لهذا الجهاز، وتضيع الرسائل المشفّرة القديمة (تجريبية). بعده يغلق الطرف الآخر التطبيق ويفتحه مرة واحدة. متابعة؟')) return;
     const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); await idb.set('kp', kp);
     const pub = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
     const { error } = await sb.from('profiles').update({ public_key: pub }).eq('id', S.me.id);
