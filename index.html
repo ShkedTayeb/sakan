@@ -118,7 +118,7 @@ const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function ensureKeys() {
   let kp = await idb.get('kp');
-  if (!kp) { kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); await idb.set('kp', kp); }
+  if (!kp || !kp.privateKey.extractable) { kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); await idb.set('kp', kp); }
   return b64(await crypto.subtle.exportKey('raw', kp.publicKey));
 }
 async function exportKeyCode() { const kp = await idb.get('kp'); if (!kp) throw new Error('no_key'); return 'SKN1.' + b64(await crypto.subtle.exportKey('pkcs8', kp.privateKey)); }
@@ -230,7 +230,7 @@ const dayTxt = ms => new Date(ms).toLocaleDateString('ar', { weekday: 'long', da
 
 const back = '<button class="btn o" data-a="sub" data-v="">← رجوع</button>';
 function keyV() {
-  return `${back}<h3 style="margin-top:14px">🔑 رمز نقل المفتاح</h3><div class="card s">هذا الرمز يفتح رسائلك المشفّرة على أي جهاز جديد أو بعد إعادة تثبيت التطبيق. احفظه سراً في مكان آمن، ولا ترسله لأحد حتى الطرف الآخر.</div><button class="btn" data-a="kshow">إظهار الرمز</button>${S.kcode ? `<div class="card" style="word-break:break-all;direction:ltr;font-size:12px">${esc(S.kcode)}</div><button class="btn t" data-a="kcopy">نسخ الرمز</button>` : ''}`;
+  return `${back}<h3 style="margin-top:14px">🔑 رمز نقل المفتاح</h3><div class="card s">هذا الرمز يفتح رسائلك المشفّرة على أي جهاز جديد أو بعد إعادة تثبيت التطبيق. احفظه سراً في مكان آمن، ولا ترسله لأحد حتى الطرف الآخر.</div><button class="btn" data-a="kshow">إظهار الرمز</button>${S.kold ? '<div class="card s">مفتاحك الحالي قديم. التجديد ينشئ مفتاحاً قابلاً للنقل، وتضيع الرسائل المشفّرة القديمة (تجريبية). بعده يغلق الطرف الآخر التطبيق ويفتحه مرة واحدة.</div><button class="btn" data-a="krenew">🔄 تجديد المفتاح</button>' : ''}${S.kcode ? `<div class="card" style="word-break:break-all;direction:ltr;font-size:12px">${esc(S.kcode)}</div><button class="btn t" data-a="kcopy">نسخ الرمز</button>` : ''}`;
 }
 function kbanner() { return localStorage.getItem('kc_done') ? '' : '<div class="card s">🔑 <b>احفظ رمز نقل المفتاح الآن</b> (مرة واحدة)، حتى لا تفقد رسائلك إذا بدّلت الهاتف. <button class="btn sm" style="margin-top:8px" data-a="kgo">افتح الرمز</button></div>'; }
 function moreV() {
@@ -391,8 +391,15 @@ const A = {
     await ins('garden_events', { enc: await enc({ k: 'i', at: d.getTime() }) }); toast('وصلت الدعوة، وسيصله تنبيه قبل الموعد بثلاث ساعات'); loadPulse();
   },
   async greply(d) { const r = GARDEN_R[+d.i]; await ins('garden_events', { enc: await enc({ k: 'r', ref: d.ref, t: r[0], ok: r[1] }) }); toast('وصل ردّك بلطف'); loadPulse(); },
+  async krenew() {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); await idb.set('kp', kp);
+    const pub = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+    const { error } = await sb.from('profiles').update({ public_key: pub }).eq('id', S.me.id);
+    if (error) return toast('تعذّر التجديد، حاول مرة ثانية');
+    S.kold = false; S.kcode = ''; toast('تم تجديد المفتاح. أظهر الرمز الآن وانسخه', 5000); await afterAuth(); S.tab = 'more'; S.sub = 'k'; render();
+  },
   kgo: () => { S.tab = 'more'; S.sub = 'k'; render(); },
-  async kshow() { try { S.kcode = await exportKeyCode(); } catch { S.kcode = ''; toast('هذا الحساب أُنشئ بنسخة قديمة ولا يمكن نسخ مفتاحه. أعد التسجيل مرة واحدة', 6000); } render(); },
+  async kshow() { try { S.kcode = await exportKeyCode(); } catch { S.kcode = ''; S.kold = true; toast('مفتاحك قديم ولا يمكن نسخه. اضغط «تجديد المفتاح»', 6000); } render(); },
   async kcopy() { try { await navigator.clipboard.writeText(S.kcode); } catch {} localStorage.setItem('kc_done', '1'); toast('تم النسخ، احفظه في مكان آمن'); },
   async krestore() {
     try {
