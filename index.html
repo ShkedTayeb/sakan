@@ -85,6 +85,8 @@ const MOODS = [['😊', 'رائق'], ['🥰', 'قلبي مشتاق'], ['💪', '
   ['😠', 'أعصابي مشدودة'], ['😔', 'مزاجي زعلان'], ['😟', 'قلبي قلقان'], ['🤲', 'يحتاج دعم'], ['🚪', 'وده يطلع'],
   ['🤍', 'أبي هدوء شوي'], ['🧳', 'أفتقد الأهل']];
 const WARM = ['اليوم كان صعب، نطلع لفة خفيفة بالسيارة؟', 'نسوي شاي ونجلس بهدوء؟', 'أنا هنا، ما أبي نزعل. نبدأ من جديد؟'];
+const VAPID_PUB = 'BLm7NLD2PydCSPRMDhqV4KVX6D5b6LolC60Agmh1BSXz63TBuJleUeJpm-04_jey1fY7x65YTRhfTcKaYZrAXnU';
+const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
 const GARDEN_Q = 'لقد جف البستان، هل نقوم بالسقي سويا؟';
 const GARDEN_R = [['البستان متشوق جداً 🌿', 1], ['البستان جاهز ومنتظر، على الموعد', 1], ['اليوم البستان يحتاج راحة، نسقيه بكرة بإذن الله', 0], ['خلّها لوقت أهدأ، وقلبي معك', 0]];
 const TPL = [['المصروف', 'أحس بضيق من موضوع المصروف، وأبي نتفاهم عليه بهدوء ونحط خطة تريحنا الثنين.'],
@@ -232,6 +234,7 @@ const back = '<button class="btn o" data-a="sub" data-v="">← رجوع</button>
 function keyV() {
   return `${back}<h3 style="margin-top:14px">🔑 رمز نقل المفتاح</h3><div class="card s">هذا الرمز يفتح رسائلك المشفّرة على أي جهاز جديد أو بعد إعادة تثبيت التطبيق. احفظه سراً في مكان آمن، ولا ترسله لأحد حتى الطرف الآخر.</div><button class="btn" data-a="kshow">إظهار الرمز</button>${S.kold ? '<div class="card s">مفتاحك الحالي قديم. التجديد ينشئ مفتاحاً قابلاً للنقل، وتضيع الرسائل المشفّرة القديمة (تجريبية). بعده يغلق الطرف الآخر التطبيق ويفتحه مرة واحدة.</div><button class="btn" data-a="krenew">🔄 تجديد المفتاح</button>' : ''}${S.kcode ? `<div class="card" style="word-break:break-all;direction:ltr;font-size:12px">${esc(S.kcode)}</div><button class="btn t" data-a="kcopy">نسخ الرمز</button>` : ''}`;
 }
+function pbanner() { return (localStorage.getItem('push_on') || !('Notification' in window)) ? '' : '<div class="card s">🔔 <b>فعّل التنبيهات</b> لتصلك نغمة على هاتفك عند أي إجراء من شريكك. <button class="btn sm" style="margin-top:8px" data-a="push">تفعيل التنبيهات</button></div>'; }
 function kbanner() { return localStorage.getItem('kc_done') ? '' : '<div class="card s">🔑 <b>احفظ رمز نقل المفتاح الآن</b> (مرة واحدة)، حتى لا تفقد رسائلك إذا بدّلت الهاتف. <button class="btn sm" style="margin-top:8px" data-a="kgo">افتح الرمز</button></div>'; }
 function moreV() {
   const x = S.sub || '';
@@ -290,7 +293,7 @@ function mainV() {
   if (!S.partner) return waitV();
   const tabs = [['pulse', 'نبض اليوم', '♡'], ['soft', 'صياغة هادئة', '✎'], ['pts', 'النقاط', '★'], ['more', 'المزيد', '⋯']];
   return `<header><b>سَكَن</b><span><button class="ic" data-a="signal" title="إشارة صامتة">📳</button><button class="ic" data-a="logout" title="خروج">⎋</button></span></header>
-  <main>${kbanner()}${S.tab === 'pulse' ? pulseV() + needV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
+  <main>${kbanner()}${pbanner()}${S.tab === 'pulse' ? pulseV() + needV() + gardenV() : S.tab === 'soft' ? softV() : S.tab === 'pts' ? ptsV() : moreV()}</main>
   <nav>${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</nav>`;
 }
 
@@ -398,6 +401,14 @@ const A = {
     const { error } = await sb.from('profiles').update({ public_key: pub }).eq('id', S.me.id);
     if (error) return toast('تعذّر التجديد، حاول مرة ثانية');
     S.kold = false; S.kcode = ''; toast('تم تجديد المفتاح. أظهر الرمز الآن وانسخه', 5000); await afterAuth(); S.tab = 'more'; S.sub = 'k'; render();
+  },
+  async push() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return toast('هذا الجهاز لا يدعم التنبيهات. على الآيفون افتح التطبيق من الأيقونة (iOS 16.4 أو أحدث)', 7000);
+    if (await Notification.requestPermission() !== 'granted') return toast('لم تُمنح صلاحية التنبيهات');
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID_PUB) });
+    const { error } = await sb.from('profiles').update({ push_sub: sub.toJSON() }).eq('id', S.me.id);
+    if (error) return toast('تعذّر حفظ التنبيهات'); localStorage.setItem('push_on', '1'); toast('تم تفعيل التنبيهات 🔔'); render();
   },
   kgo: () => { S.tab = 'more'; S.sub = 'k'; render(); },
   async kshow() { try { S.kcode = await exportKeyCode(); } catch { S.kcode = ''; S.kold = true; toast('مفتاحك قديم ولا يمكن نسخه. اضغط «تجديد المفتاح»', 6000); } render(); },
