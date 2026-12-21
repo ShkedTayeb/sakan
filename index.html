@@ -87,6 +87,18 @@ const MOODS = [['😊', 'رائق'], ['🥰', 'قلبي مشتاق'], ['💪', '
 const WARM = ['اليوم كان صعب، نطلع لفة خفيفة بالسيارة؟', 'نسوي شاي ونجلس بهدوء؟', 'أنا هنا، ما أبي نزعل. نبدأ من جديد؟'];
 const VAPID_PUB = 'BLm7NLD2PydCSPRMDhqV4KVX6D5b6LolC60Agmh1BSXz63TBuJleUeJpm-04_jey1fY7x65YTRhfTcKaYZrAXnU';
 const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+let actx;
+function chime() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    [[784, 0], [988, 0.18], [1318, 0.36]].forEach(([f, t]) => {
+      const o = actx.createOscillator(), g = actx.createGain(), n = actx.currentTime + t;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(0.35, n + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.9);
+      o.connect(g); g.connect(actx.destination); o.start(n); o.stop(n + 1);
+    });
+  } catch {}
+}
+document.addEventListener('click', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }, { once: true });
 const GARDEN_Q = 'لقد جف البستان، هل نقوم بالسقي سويا؟';
 const GARDEN_R = [['البستان متشوق جداً 🌿', 1], ['البستان جاهز ومنتظر، على الموعد', 1], ['اليوم البستان يحتاج راحة، نسقيه بكرة بإذن الله', 0], ['خلّها لوقت أهدأ، وقلبي معك', 0]];
 const TPL = [['المصروف', 'أحس بضيق من موضوع المصروف، وأبي نتفاهم عليه بهدوء ونحط خطة تريحنا الثنين.'],
@@ -241,7 +253,7 @@ function moreV() {
   if (x === 'k') return keyV(); if (x === 'trip') return tripV(); if (x.startsWith('p:')) return planV(x.slice(2)); if (x.startsWith('m:')) return modV(x.slice(2));
   const b = (v, t) => `<button class="btn" data-a="sub" data-v="${v}">${t}</button>`;
   return `<h3>أمور غير يومية</h3><p class="mute">كل موضوع له زر مستقل.</p>` + b('trip', '✈️ السفر وزيارة الأهل') + b('p:gift', '🎁 تذكير هدية') + b('p:quiet', '🤍 جلسة هدوء بدون هواتف') +
-    b('p:dinner', '🍽️ عشاء بدون أطفال') + b('p:shop', '🛍️ التسوق الشهري') + b('m:money', '💰 المصاريف') + b('m:rules', '📜 القواعد الذهبية') + b('m:review', '🗑️ مراجعة قبل الرمي') + b('k', '🔑 رمز نقل المفتاح');
+    b('p:dinner', '🍽️ عشاء بدون أطفال') + b('p:shop', '🛍️ التسوق الشهري') + b('m:money', '💰 المصاريف') + b('m:rules', '📜 القواعد الذهبية') + b('m:review', '🗑️ مراجعة قبل الرمي') + b('k', '🔑 رمز نقل المفتاح') + '<button class="btn t" data-a="tone">🎵 تجربة نغمة التطبيق</button>';
 }
 function modV(key) {
   const c = MODS[key], all = S.d.mods[c.m] || [], list = all.filter(e => e.k === c.k).reverse(), pl = lab(S.partner.role), oks = all.filter(e => e.k === 'ok');
@@ -352,6 +364,7 @@ function subscribe() {
   S.ch = sb.channel('sakan');
   for (const t of ['signals', 'soft_messages', 'calm_sessions', 'warm_actions', 'pulses', 'garden_events'])
     S.ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, p => {
+      if (p.new && p.new.author && p.new.author !== S.me.id) chime();
       if (t === 'signals') {
         if (p.new.author !== S.me.id) { navigator.vibrate?.([250, 120, 250, 120, 250]); toast(`إشارة هادئة من ${lab(S.partner.role)}: نأجل الحديث لوقت أهدأ`, 9000); }
       } else if (t === 'soft_messages') { if (p.new.author !== S.me.id) toast('لديك إشعار جديد في سَكَن', 6000); loadSoft(); } else loadPulse();
@@ -410,6 +423,7 @@ const A = {
     const { error } = await sb.from('profiles').update({ push_sub: sub.toJSON() }).eq('id', S.me.id);
     if (error) return toast('تعذّر حفظ التنبيهات'); localStorage.setItem('push_on', '1'); toast('تم تفعيل التنبيهات 🔔'); render();
   },
+  tone: () => { chime(); toast('هذه نغمة سَكَن، تُسمع أثناء فتح التطبيق'); },
   kgo: () => { S.tab = 'more'; S.sub = 'k'; render(); },
   async kshow() { try { S.kcode = await exportKeyCode(); } catch { S.kcode = ''; S.kold = true; toast('مفتاحك قديم ولا يمكن نسخه. اضغط «تجديد المفتاح»', 6000); } render(); },
   async kcopy() { try { await navigator.clipboard.writeText(S.kcode); } catch {} localStorage.setItem('kc_done', '1'); toast('تم النسخ، احفظه في مكان آمن'); },
